@@ -67,6 +67,37 @@ body{
 .app-org{font-size:11.5px; color:var(--ink-soft); letter-spacing:.3px; margin-top:1px}
 .topbar .accent{margin-left:auto; width:8px; height:8px; border-radius:50%;
   background:var(--gold); box-shadow:0 0 0 4px rgba(165,136,63,.14)}
+.help-btn{margin-left:auto; width:34px; height:34px; flex:0 0 34px; border-radius:50%;
+  background:var(--surface); border:1px solid var(--line); color:var(--green);
+  font-family:'Fraunces',serif; font-weight:600; font-size:17px; cursor:pointer; line-height:1}
+.help-btn:hover{border-color:var(--green-bright); background:#fff}
+
+/* Tela de ajuda (mesma estrutura da tela de resultado) */
+#ajuda{display:none; position:fixed; inset:0; z-index:130; padding:0;
+  background:radial-gradient(130% 110% at 50% -10%, #285740 0%, #173A27 42%, #0E2A1C 100%)}
+#ajuda.show{display:block; animation:fade .2s both}
+@media (min-width:600px){
+  #ajuda{padding:40px 24px 56px}
+  #ajuda.show{display:flex; justify-content:center; align-items:flex-start}
+}
+.help-body{padding:20px 18px 40px}
+.help-lead{font-size:14px; color:var(--ink-soft); line-height:1.55; margin-bottom:20px}
+.help-sec{background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px 16px 4px; margin-bottom:14px; box-shadow:var(--sh-card)}
+.help-sec > h4{display:flex; align-items:center; gap:9px; font-size:15px; color:var(--green); margin-bottom:10px; letter-spacing:-.1px}
+.help-sec > h4 .ic{width:26px; height:26px; flex:0 0 26px; border-radius:8px; background:var(--surface);
+  display:grid; place-items:center; font-size:15px}
+.help-sec p{font-size:13.5px; line-height:1.55; color:var(--ink); margin-bottom:11px}
+.help-sec b{color:var(--green)}
+.help-steps{list-style:none; counter-reset:hs; margin:0 0 11px; padding:0}
+.help-steps li{position:relative; padding-left:30px; margin-bottom:9px; font-size:13.5px; line-height:1.5}
+.help-steps li::before{counter-increment:hs; content:counter(hs); position:absolute; left:0; top:0;
+  width:21px; height:21px; border-radius:6px; background:var(--green); color:var(--gold-lt);
+  font-family:'IBM Plex Mono',monospace; font-size:11px; font-weight:600; display:grid; place-items:center}
+.help-tip{background:rgba(62,122,84,.09); border-left:3px solid var(--green-bright);
+  border-radius:0 10px 10px 0; padding:10px 12px; font-size:13px; line-height:1.5; margin-bottom:12px}
+.help-tip.gold{background:rgba(176,133,53,.1); border-left-color:var(--media)}
+.help-ex{font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--green); background:var(--surface);
+  padding:2px 6px; border-radius:5px}
 
 /* ---------- Content ---------- */
 .content{padding:20px 18px calc(30px + env(safe-area-inset-bottom))}
@@ -150,6 +181,10 @@ button:disabled{opacity:.45; cursor:not-allowed}
 .viewfinder span:nth-child(2){top:0; right:0; border-left:none; border-bottom:none; border-radius:0 8px 0 0}
 .viewfinder span:nth-child(3){bottom:0; left:0; border-right:none; border-top:none; border-radius:0 0 0 8px}
 .viewfinder span:nth-child(4){bottom:0; right:0; border-left:none; border-top:none; border-radius:0 0 8px 0}
+.file-badge{display:none; margin-top:10px; font-size:12px; font-weight:600; letter-spacing:.2px;
+  padding:8px 11px; border-radius:10px; background:rgba(176,133,53,.12); color:#7a5a1e; text-align:center}
+.file-badge.show{display:block}
+.file-badge.ok{background:rgba(62,122,84,.12); color:var(--alta)}
 .cam-controls{display:flex; gap:10px; margin-top:12px}
 .cam-controls button{flex:1}
 .file-fallback{margin-top:11px; text-align:center}
@@ -271,6 +306,10 @@ body.locked{overflow:hidden}
 .scope-warn{display:none; margin-top:8px; font-size:12px; line-height:1.45; color:#7a5a1e;
   background:rgba(176,133,53,.1); border-left:3px solid var(--media); border-radius:0 10px 10px 0; padding:9px 11px}
 .scope-warn.show{display:block}
+.chips{display:flex; flex-wrap:wrap; gap:7px}
+.chips button{padding:7px 12px; font-size:13px; font-weight:500; border-radius:20px;
+  background:var(--surface); border:1px solid var(--line); color:var(--green); cursor:pointer}
+.chips button:hover{border-color:var(--green-bright); background:#fff}
 .modal-actions{display:flex; gap:10px; margin-top:8px}
 .modal-actions button{flex:1; padding:13px}
 @media (min-width:600px){
@@ -280,6 +319,7 @@ body.locked{overflow:hidden}
 
 @media (prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </head>
 <body>
 
@@ -292,7 +332,7 @@ body.locked{overflow:hidden}
         <div class="app-name">Leitor de Receitas</div>
         <div class="app-org">Floema Manipulação</div>
       </div>
-      <span class="accent"></span>
+      <button class="help-btn" onclick="abrirAjuda()" aria-label="Como usar">?</button>
     </header>
 
     <main class="content">
@@ -329,14 +369,15 @@ body.locked{overflow:hidden}
             <img id="preview" style="display:none" alt="Prévia da receita">
             <div class="viewfinder"><span></span><span></span><span></span><span></span></div>
           </div>
+          <div class="file-badge" id="fileBadge"></div>
           <div class="cam-controls">
             <button class="btn btn-ghost" id="btnAbrirCam" onclick="abrirCamera()">Abrir câmera</button>
             <button class="btn btn-gold" id="btnCapturar" onclick="capturar()" style="display:none">Capturar</button>
             <button class="btn btn-ghost" id="btnRefazer" onclick="refazer()" style="display:none">Refazer</button>
           </div>
           <div class="file-fallback">
-            <label for="fileInput">ou enviar imagem do dispositivo</label>
-            <input type="file" id="fileInput" accept="image/*" onchange="usarArquivo(event)">
+            <label for="fileInput">ou enviar imagem / PDF do dispositivo</label>
+            <input type="file" id="fileInput" accept="image/*,application/pdf,.pdf" onchange="usarArquivo(event)">
           </div>
           <canvas id="canvas"></canvas>
         </section>
@@ -405,18 +446,75 @@ body.locked{overflow:hidden}
   <div class="modal">
     <div class="grabber"></div>
     <h3>Registrar correção</h3>
-    <p class="sub">O que a IA leu errado e a leitura correta. Isso vira aprendizado para as próximas receitas.</p>
+    <p class="sub">Corrija o que a IA leu errado — ou apenas confirme uma leitura que veio certa mas com dúvida.</p>
     <div class="fld">
       <label>Aprendizado para</label>
       <select id="apProf" onchange="atualizarEscopoAprend()"><option value="">— Geral (todas as receitas) —</option></select>
       <div class="scope-warn" id="apScopeWarn">Sem profissional: este aprendizado valerá para <b>todas</b> as receitas. Para ensinar a letra de um profissional específico, selecione-o acima.</div>
     </div>
-    <div class="fld"><label>O que a IA leu (errado)</label><input type="text" id="apErrado" placeholder="Ex.: 'Minoxidii 5%'"></div>
-    <div class="fld"><label>Leitura correta</label><input type="text" id="apCerto" placeholder="Ex.: 'Minoxidil 5%'"></div>
-    <div class="fld"><label>Observação (opcional)</label><input type="text" id="apObs" placeholder="Ex.: o 'l' final dele parece 'i'"></div>
+    <div class="fld" id="apChipsFld" style="display:none">
+      <label>Itens em dúvida (toque para preencher)</label>
+      <div class="chips" id="apChips"></div>
+    </div>
+    <div class="fld"><label>Leitura correta *</label><input type="text" id="apCerto" placeholder="Ex.: 'Minoxidil 5%'"></div>
+    <div class="fld"><label>O que a IA leu (opcional — deixe vazio se já leu certo)</label><input type="text" id="apErrado" placeholder="Ex.: 'Minoxidii 5%'"></div>
+    <div class="fld"><label>Observação (opcional — o padrão de letra)</label><input type="text" id="apObs" placeholder="Ex.: o 'l' final dele parece 'i'"></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="fecharModais()">Cancelar</button>
       <button class="btn btn-gold" onclick="salvarAprendizado()">Salvar aprendizado</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tela de ajuda / instruções -->
+<div id="ajuda">
+  <div class="result-screen">
+    <header class="result-bar">
+      <button class="result-back" onclick="fecharAjuda()" aria-label="Voltar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <span class="result-bar-title">Como usar</span>
+      <span style="width:38px"></span>
+    </header>
+    <div class="result-scroll">
+      <div class="help-body">
+        <p class="help-lead">Este leitor transcreve receitas com ajuda de IA e vai <b>ficando mais preciso</b> conforme a equipe corrige e confirma as leituras de cada profissional.</p>
+
+        <div class="help-sec">
+          <h4><span class="ic">📋</span>Passo a passo</h4>
+          <ol class="help-steps">
+            <li><b>Selecione o profissional</b> que emitiu a receita. Isso carrega a letra e as correções já aprendidas dele. Se não estiver na lista, toque em <b>+ Novo</b>.</li>
+            <li><b>Contexto</b> (opcional): escreva algo que ajude, ex.: <span class="help-ex">fórmula dermatológica</span> ou <span class="help-ex">letra apagada no canto</span>.</li>
+            <li><b>Foto ou PDF</b> da receita. Abra a câmera ou envie o arquivo.</li>
+            <li>Toque em <b>Ler receita</b> e confira o resultado.</li>
+          </ol>
+          <div class="help-tip">A precisão só melhora com o profissional <b>selecionado</b>. Sem ele, o aprendizado não fica específico daquele médico.</div>
+        </div>
+
+        <div class="help-sec">
+          <h4><span class="ic">📄</span>Foto e PDF</h4>
+          <p>Aceita <b>foto</b> (câmera ou galeria) e <b>PDF</b>. Receita em PDF gerada por sistema (Memed, prontuário) tem o texto digital embutido, que é lido com altíssima precisão — o app avisa quando detecta isso. PDF só escaneado é lido pela imagem.</p>
+          <div class="help-tip">Para foto: boa luz, receita plana e dentro do quadro, sem sombra sobre o texto.</div>
+        </div>
+
+        <div class="help-sec">
+          <h4><span class="ic">✏️</span>Quando a leitura vem com dúvida</h4>
+          <p>Itens em <b>"Confiança baixa/média"</b> ou na lista <b>"Conferir manualmente"</b> são onde a IA não teve certeza. Toque em <b>Registrar correção</b> — os itens em dúvida já aparecem como botões para você tocar e preencher.</p>
+          <p><b>Se a IA leu ERRADO:</b> ponha a leitura certa em "Leitura correta". O que ela leu errado é opcional, mas ajuda.</p>
+          <p><b>Se a IA leu CERTO, só ficou insegura:</b> toque no item, deixe como está e salve. Isso <b>confirma</b> a leitura, e o profissional deixa de gerar essa dúvida nas próximas.</p>
+          <div class="help-tip gold">O campo <b>Observação</b> é o mais poderoso: descreva o padrão, não só a palavra. Ex.: <span class="help-ex">o 'l' final dele parece 'i'</span> ensina a IA a resolver <b>outras</b> palavras dele também.</div>
+        </div>
+
+        <div class="help-sec">
+          <h4><span class="ic">👤</span>Cadastro do profissional</h4>
+          <p>No <b>+ Novo</b>, além do nome, preencha <b>Padrões de escrita</b> com as manias de letra e os <b>ativos que ele costuma prescrever</b>. Quando a IA sabe que aquele dermatologista vive receitando minoxidil e finasterida, ela resolve traços ambíguos a favor do que faz sentido pra ele.</p>
+        </div>
+
+        <div class="help-sec">
+          <h4><span class="ic">⚕️</span>Importante</h4>
+          <p>A leitura é um <b>apoio de transcrição</b>. A conferência final da prescrição é sempre do farmacêutico responsável.</p>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -440,6 +538,7 @@ body.locked{overflow:hidden}
 const API_URL = "https://script.google.com/macros/s/AKfycbygMcEcbGIkitEmLOJHnMMxWmARtMIxiCbg6ffhEtlxJkOal29ldUkVRBPIeAlC9zCb/exec";
 
 let stream=null, imagemBase64=null, mediaType="image/jpeg", ultimoResultado=null;
+let paginas=[], textoPdf='';
 
 function toast(msg, erro){
   const t=document.getElementById('toast');
@@ -524,10 +623,65 @@ function capturar(){
 }
 function usarArquivo(ev){
   const f=ev.target.files[0]; if(!f) return;
+  pararCamera();
+  const ehPdf = f.type==='application/pdf' || /\.pdf$/i.test(f.name);
+  if(ehPdf){ processarPdf(f); return; }
   const img=new Image();
   img.onload=()=>{ processarParaBase64(img,img.naturalWidth,img.naturalHeight); mostrarPreview(); };
-  img.src=URL.createObjectURL(f); pararCamera();
+  img.src=URL.createObjectURL(f);
 }
+
+/* ---------- PDF: renderiza páginas e extrai a camada de texto ---------- */
+const MAX_PAGINAS=3;
+async function processarPdf(file){
+  if(typeof pdfjsLib==='undefined'){ toast('Leitor de PDF não carregou. Verifique a internet.',true); return; }
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  startLoading('Preparando o PDF', ['Abrindo o arquivo…','Renderizando as páginas…','Extraindo o texto…']);
+  try{
+    const buf=await file.arrayBuffer();
+    const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+    const total=pdf.numPages;
+    const nPag=Math.min(total, MAX_PAGINAS);
+    paginas=[]; textoPdf='';
+    for(let i=1;i<=nPag;i++){
+      const page=await pdf.getPage(i);
+      // render em escala alta (bom p/ OCR de manuscrito)
+      const base=page.getViewport({scale:1});
+      const escala=Math.min(2.5, 1700/Math.max(base.width, base.height));
+      const vp=page.getViewport({scale:escala});
+      const c=document.createElement('canvas');
+      c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+      await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+      const dataUrl=c.toDataURL('image/jpeg',0.85);
+      paginas.push({base64:dataUrl.split(',')[1], mediaType:'image/jpeg'});
+      if(i===1) document.getElementById('preview').src=dataUrl;
+      // camada de texto (PDF digital)
+      try{
+        const tc=await page.getTextContent();
+        const t=tc.items.map(it=>it.str).join(' ').replace(/\s+/g,' ').trim();
+        if(t) textoPdf += (textoPdf?'\n':'') + t;
+      }catch(e){ /* PDF escaneado não tem camada de texto */ }
+    }
+    imagemBase64=paginas[0].base64; mediaType='image/jpeg';
+    const digital = textoPdf.replace(/\s/g,'').length > 40;
+    let info='PDF · '+total+(total>1?' páginas':' página');
+    if(total>nPag) info+=' (lendo as '+nPag+' primeiras)';
+    info += digital ? ' · texto digital detectado' : ' · digitalizado (OCR)';
+    mostrarBadge(info, digital);
+    await stopLoading();
+    mostrarPreview();
+  }catch(e){
+    await stopLoading();
+    paginas=[]; textoPdf=''; imagemBase64=null;
+    toast('Não consegui ler esse PDF: '+e.message, true);
+  }
+}
+function mostrarBadge(txt, ok){
+  const b=document.getElementById('fileBadge');
+  b.textContent=txt; b.className='file-badge show'+(ok?' ok':'');
+}
+function limparBadge(){ const b=document.getElementById('fileBadge'); b.className='file-badge'; b.textContent=''; }
+
 function processarParaBase64(src,w,h){
   const MAX=1600; let nw=w,nh=h;
   if(Math.max(w,h)>MAX){ const r=MAX/Math.max(w,h); nw=Math.round(w*r); nh=Math.round(h*r); }
@@ -535,6 +689,8 @@ function processarParaBase64(src,w,h){
   c.getContext('2d').drawImage(src,0,0,nw,nh);
   const dataUrl=c.toDataURL('image/jpeg',0.82);
   imagemBase64=dataUrl.split(',')[1]; mediaType='image/jpeg';
+  paginas=[{base64:imagemBase64, mediaType:'image/jpeg'}]; textoPdf='';
+  limparBadge();
   document.getElementById('preview').src=dataUrl;
 }
 function mostrarPreview(){
@@ -546,7 +702,7 @@ function mostrarPreview(){
   document.getElementById('btnLer').disabled=!imagemBase64;
 }
 function refazer(){
-  imagemBase64=null;
+  imagemBase64=null; paginas=[]; textoPdf=''; limparBadge();
   document.getElementById('preview').style.display='none';
   document.getElementById('btnRefazer').style.display='none';
   document.getElementById('btnLer').disabled=true;
@@ -597,6 +753,8 @@ async function lerReceita(){
   try{
     const {dados}=await api('lerReceita',{
       imagemBase64, mediaType,
+      imagens: paginas.length?paginas:[{base64:imagemBase64, mediaType:mediaType}],
+      textoPdf: textoPdf||'',
       contexto:document.getElementById('contexto').value.trim(),
       profissionalId:document.getElementById('profSelect').value
     });
@@ -648,24 +806,50 @@ function novaLeitura(){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
+/* Ajuda */
+function abrirAjuda(){ document.getElementById('ajuda').classList.add('show'); document.body.classList.add('locked'); document.querySelector('#ajuda .result-scroll').scrollTop=0; }
+function fecharAjuda(){ document.getElementById('ajuda').classList.remove('show'); document.body.classList.remove('locked'); }
+
 /* Aprendizado */
 function atualizarEscopoAprend(){
   const vazio=!document.getElementById('apProf').value;
   document.getElementById('apScopeWarn').classList.toggle('show', vazio);
 }
+function itensEmDuvida(){
+  const d=ultimoResultado; if(!d) return [];
+  const out=[];
+  (d.medicamentos||[]).forEach(m=>{
+    const c=(m.confianca||'').toLowerCase();
+    if((c==='baixa'||c==='media') && m.item) out.push([m.item,m.concentracao].filter(Boolean).join(' '));
+  });
+  return out.slice(0,8);
+}
+function preencherAprend(v){
+  document.getElementById('apCerto').value=v;   // assume leitura correta = o que a IA produziu
+  document.getElementById('apErrado').value=v;  // se estava certo, fica confirmação (errado==certo)
+  document.getElementById('apCerto').focus();
+}
 function abrirAprendizado(){
   document.getElementById('apProf').value=document.getElementById('profSelect').value||'';
   atualizarEscopoAprend();
+  const itens=itensEmDuvida();
+  const fld=document.getElementById('apChipsFld'), box=document.getElementById('apChips');
+  if(itens.length){
+    box.innerHTML=itens.map(t=>`<button type="button" onclick="preencherAprend(this.dataset.v)" data-v="${esc(t)}">${esc(t)}</button>`).join('');
+    fld.style.display='block';
+  }else{ fld.style.display='none'; box.innerHTML=''; }
   document.getElementById('modalAprend').classList.add('show');
 }
 async function salvarAprendizado(){
   if(enviando) return;
-  const errado=document.getElementById('apErrado').value.trim();
   const certo=document.getElementById('apCerto').value.trim();
-  if(!errado||!certo){ toast('Preencha as duas leituras.',true); return; }
+  let errado=document.getElementById('apErrado').value.trim();
+  if(!certo){ toast('Informe a leitura correta.',true); return; }
+  if(errado===certo) errado='';   // igual = confirmação, não correção
   const profId=document.getElementById('apProf').value;
+  const confirmacao=!errado;
   enviando=true;
-  startLoading('Salvando aprendizado', ['Registrando a correção…']);
+  startLoading(confirmacao?'Confirmando leitura':'Salvando correção', ['Registrando…']);
   try{
     await api('salvarAprendizado',{
       profissionalId:profId,
@@ -674,7 +858,9 @@ async function salvarAprendizado(){
     fecharModais();
     ['apErrado','apCerto','apObs'].forEach(i=>document.getElementById(i).value='');
     await stopLoading();
-    toast(profId?'Aprendizado salvo para este profissional.':'Aprendizado geral salvo.');
+    toast(confirmacao
+      ? (profId?'Leitura confirmada para este profissional.':'Leitura confirmada (geral).')
+      : (profId?'Correção salva para este profissional.':'Correção geral salva.'));
   }catch(e){ await stopLoading(); toast('Erro ao salvar: '+e.message,true); }
   finally{ enviando=false; }
 }
